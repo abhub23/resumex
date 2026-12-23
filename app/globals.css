@@ -1,26 +1,141 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #f6f1e8;
+  --ink: #211d18;
+  --muted: #756c60;
+  --line: #ddd3c3;
+  --accent: #c2512c;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-instrument-serif);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--paper);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+::selection {
+  background: rgba(194, 81, 44, 0.2);
+  color: #1f1a15;
+}
+
+/* ---------- Landing ---------- */
+
+.landing-bg {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse 64% 58% at 50% 46%, transparent 48%, rgba(246, 241, 232, 0.92) 100%),
+    radial-gradient(ellipse 48% 42% at 50% 38%, rgba(255, 255, 255, 0.86), transparent 72%),
+    radial-gradient(circle at 10% 18%, rgba(194, 81, 44, 0.08), transparent 32%),
+    radial-gradient(circle at 90% 72%, rgba(75, 98, 79, 0.09), transparent 34%),
+    linear-gradient(to right, rgba(33, 29, 24, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(33, 29, 24, 0.045) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    auto,
+    auto,
+    46px 46px,
+    46px 46px;
+  background-position:
+    center,
+    center,
+    center,
+    center,
+    center top,
+    center top;
+}
+
+/* ---------- Preview area ---------- */
+
+.preview-grid {
+  background-color: #e5ded2;
+  background-image:
+    radial-gradient(ellipse 70% 45% at 50% 0%, rgba(255, 255, 255, 0.5), transparent 70%),
+    radial-gradient(rgba(33, 29, 24, 0.13) 0.8px, transparent 0.8px);
+  background-size:
+    auto,
+    18px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(70, 58, 42, 0.3) transparent;
+}
+
+.pdf-page {
+  box-shadow:
+    0 1px 2px rgba(48, 34, 15, 0.16),
+    0 10px 22px -8px rgba(48, 34, 15, 0.22),
+    0 36px 70px -28px rgba(48, 34, 15, 0.38);
+}
+
+.paper-shimmer {
+  overflow: hidden;
+}
+
+.paper-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.6) 46%,
+    transparent 68%
+  );
+  transform: translateX(-110%);
+  animation: paper-shimmer 1.9s ease-in-out infinite;
+}
+
+@keyframes paper-shimmer {
+  to {
+    transform: translateX(110%);
+  }
+}
+
+/* ---------- Source panel ---------- */
+
+.source-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(140, 128, 110, 0.55) transparent;
+}
+
+.source-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.source-scroll::-webkit-scrollbar-thumb {
+  background: rgba(140, 128, 110, 0.5);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+.source-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
