@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import { findTechnologyMatches, type Technology } from "@/lib/techstack";
 import { ExternalLinkIcon, FitIcon, MinusIcon, PlusIcon } from "./icons";
 
 const ZOOM_STEPS = [0.5, 0.65, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5, 3];
@@ -12,6 +13,7 @@ type PdfViewerProps = {
   downloadUrl: string;
   downloadName: string;
   onPageCount: (count: number) => void;
+  highlightTechnologies?: readonly Technology[];
 };
 
 type PdfPageProps = {
@@ -20,10 +22,12 @@ type PdfPageProps = {
   pageCount: number;
   width: number;
   aspect: number;
+  technologies: readonly Technology[];
 };
 
-function PdfPage({ pdf, pageNumber, pageCount, width, aspect }: PdfPageProps) {
+function PdfPage({ pdf, pageNumber, pageCount, width, aspect, technologies }: PdfPageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const textLayerRef = useRef<HTMLDivElement>(null);
   const [rendered, setRendered] = useState(false);
 
   useEffect(() => {
@@ -78,6 +82,73 @@ function PdfPage({ pdf, pageNumber, pageCount, width, aspect }: PdfPageProps) {
     };
   }, [pdf, pageNumber, width]);
 
+  useEffect(() => {
+    const container = textLayerRef.current;
+    if (!container) return;
+
+    let cancelled = false;
+    let textLayer: {
+      cancel: () => void;
+      render: () => Promise<unknown>;
+      textDivs: HTMLElement[];
+    } | null = null;
+    container.replaceChildren();
+    if (technologies.length === 0) return;
+
+    const renderHighlights = async () => {
+      const page = await pdf.getPage(pageNumber);
+      const base = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: width / base.width });
+      const [textContent, pdfjs] = await Promise.all([
+        page.getTextContent(),
+        import("pdfjs-dist"),
+      ]);
+      if (cancelled) return;
+
+      textLayer = new pdfjs.TextLayer({
+        textContentSource: textContent,
+        container,
+        viewport,
+      });
+      await textLayer.render();
+      if (cancelled || !textLayer) return;
+
+      textLayer.textDivs.forEach((textDiv) => {
+        const textNode = textDiv.firstChild;
+        const text = textDiv.textContent ?? "";
+        if (!text || !textNode || textNode.nodeType !== Node.TEXT_NODE) return;
+
+        const matches = findTechnologyMatches(text, technologies);
+        if (matches.length === 0) return;
+
+        const highlightedText = document.createDocumentFragment();
+        let lastIndex = 0;
+        for (const match of matches) {
+          highlightedText.append(document.createTextNode(text.slice(lastIndex, match.start)));
+          const mark = document.createElement("mark");
+          mark.className = "pdf-tech-highlight";
+          mark.textContent = text.slice(match.start, match.end);
+          highlightedText.append(mark);
+          lastIndex = match.end;
+        }
+        highlightedText.append(document.createTextNode(text.slice(lastIndex)));
+        textDiv.replaceChildren(highlightedText);
+      });
+    };
+
+    void renderHighlights().catch((error: unknown) => {
+      if (!cancelled) {
+        console.error(`Could not highlight technologies on page ${pageNumber}`, error);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      textLayer?.cancel();
+      container.replaceChildren();
+    };
+  }, [pdf, pageNumber, width, technologies]);
+
   return (
     <figure className="flex flex-col items-center gap-2.5">
       <div
@@ -91,6 +162,11 @@ function PdfPage({ pdf, pageNumber, pageCount, width, aspect }: PdfPageProps) {
           }`}
           aria-label={`Page ${pageNumber} of ${pageCount}`}
         />
+        <div
+          ref={textLayerRef}
+          aria-hidden="true"
+          className="pdf-text-layer pointer-events-none absolute inset-0 z-[2]"
+        />
         {!rendered && <div className="paper-shimmer absolute inset-0 bg-white" aria-hidden="true" />}
       </div>
       <figcaption className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#8b8172]">
@@ -100,7 +176,15 @@ function PdfPage({ pdf, pageNumber, pageCount, width, aspect }: PdfPageProps) {
   );
 }
 
-export function PdfViewer({ data, downloadUrl, downloadName, onPageCount }: PdfViewerProps) {
+const NO_TECHNOLOGIES: readonly Technology[] = [];
+
+export function PdfViewer({
+  data,
+  downloadUrl,
+  downloadName,
+  onPageCount,
+  highlightTechnologies = NO_TECHNOLOGIES,
+}: PdfViewerProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -177,6 +261,7 @@ export function PdfViewer({ data, downloadUrl, downloadName, onPageCount }: PdfV
                 pageCount={pages.length}
                 width={pageWidth}
                 aspect={aspect}
+                technologies={highlightTechnologies}
               />
             ))}
           </div>

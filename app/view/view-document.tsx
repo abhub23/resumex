@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { detectEngine, engineLabel, pdfNameFor, type Engine } from "@/lib/tex";
 import { VIEW_DOCUMENT_STORAGE_KEY } from "@/lib/document";
 import type { CompileError } from "@/lib/types";
+import { findTechnologiesInText } from "@/lib/techstack";
 import { ArrowRightIcon, DownloadIcon, FileTexIcon, RefreshIcon } from "../components/icons";
 import { PdfViewer } from "../components/pdf-viewer";
 
@@ -85,7 +86,12 @@ export function ViewDocument() {
   });
   const [retryCount, setRetryCount] = useState(0);
   const [pageCount, setPageCount] = useState(0);
+  const [jobDescription, setJobDescription] = useState("");
   const onPageCount = useCallback((count: number) => setPageCount(count), []);
+  const highlightedTechnologies = useMemo(
+    () => findTechnologiesInText(jobDescription),
+    [jobDescription],
+  );
   const document = state.status === "ready" ? state.document : null;
   const engine: Engine | null = document ? detectEngine(document.source) : null;
 
@@ -205,27 +211,44 @@ export function ViewDocument() {
         </div>
       </header>
 
-      <div className="border-b border-line bg-paper/80 px-4 py-2 text-center text-[11px] text-muted sm:text-xs">
-        Your LaTeX source is sent to{" "}
-        <a
-          href="https://texlive.net"
-          target="_blank"
-          rel="noreferrer"
-          className="font-medium text-ink underline decoration-ink/25 underline-offset-2 hover:text-accent"
-        >
-          TeX Live
-        </a>{" "}
-        to render this preview.
-      </div>
-
       {state.status === "ready" && currentResult.status === "ready" ? (
-        <main className="relative min-h-0 flex-1">
-          <PdfViewer
-            data={currentResult.data}
-            downloadUrl={currentResult.url}
-            downloadName={downloadName}
-            onPageCount={onPageCount}
-          />
+        <main className="flex min-h-0 flex-1 flex-col md:flex-row">
+          <aside className="flex h-64 shrink-0 flex-col gap-3 border-b border-line bg-paper p-4 md:h-auto md:w-[320px] md:border-b-0 md:border-r md:p-5 lg:w-[360px]">
+            <div>
+              <label
+                htmlFor="job-description"
+                className="text-sm font-semibold text-ink"
+              >
+                Job description
+              </label>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                Technologies from the description are highlighted in the resume.
+              </p>
+            </div>
+            <textarea
+              id="job-description"
+              value={jobDescription}
+              onChange={(event) => setJobDescription(event.target.value)}
+              placeholder="Paste a job description here…"
+              className="min-h-0 flex-1 resize-none rounded-xl border border-line bg-white p-3.5 text-sm leading-6 text-ink outline-none placeholder:text-muted/70 focus-visible:ring-2 focus-visible:ring-accent/30"
+            />
+            <p aria-live="polite" className="text-xs leading-5 text-muted">
+              {highlightedTechnologies.length > 0
+                ? `${highlightedTechnologies.length} ${
+                    highlightedTechnologies.length === 1 ? "technology" : "technologies"
+                  } detected. Matches are highlighted in the PDF.`
+                : "Paste a job description to detect technologies."}
+            </p>
+          </aside>
+          <div className="min-h-0 min-w-0 flex-1">
+            <PdfViewer
+              data={currentResult.data}
+              downloadUrl={currentResult.url}
+              downloadName={downloadName}
+              onPageCount={onPageCount}
+              highlightTechnologies={highlightedTechnologies}
+            />
+          </div>
         </main>
       ) : state.status === "ready" && currentResult.status === "error" ? (
         <main className="preview-grid flex flex-1 items-start justify-center overflow-auto p-4 sm:items-center sm:p-8">
