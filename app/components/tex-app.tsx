@@ -158,18 +158,22 @@ export function TexApp() {
               <div
                 ref={lineNumbersRef}
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-12 overflow-hidden border-r border-white/[0.08] py-5 text-right font-mono text-[13px] leading-6 text-[#81786b] sm:w-14"
+                className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-12 overflow-hidden border-r border-white/[0.08] bg-[#211e19] py-5 text-center font-mono text-[13px] leading-6 text-[#81786b] sm:w-14"
               >
                 {Array.from({ length: lineCount }, (_, index) => (
-                  <span key={index} className="block pr-3">
+                  <span key={index} className="block">
                     {index + 1}
                   </span>
                 ))}
               </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-12 z-[1] w-1.5 bg-[#211e19] sm:left-14"
+              />
               <pre
                 ref={highlightRef}
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-0 m-0 overflow-hidden py-5 pl-16 pr-5 font-mono text-[13px] leading-6 whitespace-pre text-[#e9e1d4] sm:pl-[4.5rem] sm:pr-6"
+                className="pointer-events-none absolute inset-0 z-0 m-0 overflow-hidden py-5 pl-[3.375rem] pr-5 font-mono text-[13px] leading-6 whitespace-pre text-[#e9e1d4] sm:pl-[3.875rem] sm:pr-6"
               >
                 {highlightedParts.map((part, index) => (
                   <span key={index} className={part.className}>
@@ -199,7 +203,7 @@ export function TexApp() {
                 }
                 spellCheck={false}
                 wrap="off"
-                className="source-scroll relative z-[2] block min-h-[360px] w-full resize-y overflow-auto bg-transparent py-5 pl-16 pr-5 font-mono text-[13px] leading-6 whitespace-pre text-transparent caret-[#e9e1d4] outline-none placeholder:text-[#81786b] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/20 sm:min-h-[440px] sm:pl-[4.5rem] sm:pr-6"
+                className="source-scroll relative z-[2] block min-h-[360px] w-full resize-y overflow-auto bg-transparent py-5 pl-[3.375rem] pr-5 font-mono text-[13px] leading-6 whitespace-pre text-transparent caret-[#e9e1d4] outline-none placeholder:text-[#81786b] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/20 sm:min-h-[440px] sm:pl-[3.875rem] sm:pr-6"
               />
             </div>
 
