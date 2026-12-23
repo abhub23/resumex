@@ -97,13 +97,10 @@ export function TexApp() {
       <header className="flex h-16 shrink-0 items-center px-5 sm:px-8">
         <div className="mx-auto flex w-full max-w-6xl items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-ink font-display text-[23px] leading-none text-paper shadow-sm">
-            T
+            R
           </span>
           <span className="font-display text-[26px] leading-none tracking-[-0.01em]">
-            texview
-          </span>
-          <span className="ml-1 hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-muted sm:inline">
-            LaTeX source viewer
+            ResumeX
           </span>
         </div>
       </header>
@@ -111,10 +108,7 @@ export function TexApp() {
       <main className="landing-bg flex flex-1 flex-col items-center px-5 pb-12 pt-10 sm:px-8 sm:pt-16">
         <section className="w-full max-w-4xl">
           <div className="text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
-              A clearer look at your source
-            </p>
-            <h1 className="mt-4 font-display text-5xl leading-[0.98] tracking-[-0.02em] sm:text-6xl">
+            <h1 className="font-display text-5xl leading-[0.98] tracking-[-0.02em] sm:text-6xl">
               Your LaTeX, in full.
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-muted sm:text-base">
