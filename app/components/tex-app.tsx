@@ -1,17 +1,58 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { VIEW_DOCUMENT_STORAGE_KEY } from "@/lib/document";
 import { ArrowRightIcon, FileTexIcon, UploadIcon } from "./icons";
+
+type HighlightedPart = {
+  text: string;
+  className?: string;
+};
+
+function highlightTexSource(source: string): HighlightedPart[] {
+  const parts: HighlightedPart[] = [];
+  const tokenPattern = /%[^\r\n]*|\\[a-zA-Z@]+|\\[^\s]|[{}]|\[|\]|\$+|&/g;
+  let lastIndex = 0;
+  let match = tokenPattern.exec(source);
+
+  while (match) {
+    if (match.index > lastIndex) {
+      parts.push({ text: source.slice(lastIndex, match.index) });
+    }
+
+    const token = match[0];
+    let className: string;
+    if (token.startsWith("%")) {
+      className = "text-[#91a989]";
+    } else if (token.startsWith("\\")) {
+      className = "text-[#e9a978]";
+    } else if (token.startsWith("$") || token === "&") {
+      className = "text-[#c6a5ef]";
+    } else {
+      className = "text-[#e7c787]";
+    }
+    parts.push({ text: token, className });
+    lastIndex = tokenPattern.lastIndex;
+    match = tokenPattern.exec(source);
+  }
+
+  if (lastIndex < source.length) {
+    parts.push({ text: source.slice(lastIndex) });
+  }
+
+  return parts;
+}
 
 export function TexApp() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
+  const highlightRef = useRef<HTMLPreElement>(null);
   const [source, setSource] = useState("");
   const [fileName, setFileName] = useState("pasted.tex");
   const [error, setError] = useState<string | null>(null);
+  const highlightedParts = useMemo(() => highlightTexSource(source), [source]);
   const lineCount = source ? source.split(/\r\n|\r|\n/).length : 4;
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -113,7 +154,7 @@ export function TexApp() {
               </div>
             </div>
 
-            <div className="relative">
+            <div className="relative bg-[#211e19]">
               <div
                 ref={lineNumbersRef}
                 aria-hidden="true"
@@ -125,6 +166,17 @@ export function TexApp() {
                   </span>
                 ))}
               </div>
+              <pre
+                ref={highlightRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-0 m-0 overflow-hidden py-5 pl-16 pr-5 font-mono text-[13px] leading-6 whitespace-pre text-[#e9e1d4] sm:pl-[4.5rem] sm:pr-6"
+              >
+                {highlightedParts.map((part, index) => (
+                  <span key={index} className={part.className}>
+                    {part.text}
+                  </span>
+                ))}
+              </pre>
               <textarea
                 value={source}
                 onChange={(event) => {
@@ -136,6 +188,10 @@ export function TexApp() {
                   if (lineNumbersRef.current) {
                     lineNumbersRef.current.scrollTop = event.currentTarget.scrollTop;
                   }
+                  if (highlightRef.current) {
+                    highlightRef.current.scrollTop = event.currentTarget.scrollTop;
+                    highlightRef.current.scrollLeft = event.currentTarget.scrollLeft;
+                  }
                 }}
                 aria-label="Paste LaTeX source"
                 placeholder={
@@ -143,7 +199,7 @@ export function TexApp() {
                 }
                 spellCheck={false}
                 wrap="off"
-                className="source-scroll block min-h-[360px] w-full resize-y overflow-auto bg-[#211e19] py-5 pl-16 pr-5 font-mono text-[13px] leading-6 whitespace-pre text-[#e9e1d4] outline-none placeholder:text-[#81786b] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:min-h-[440px] sm:pl-[4.5rem] sm:pr-6"
+                className="source-scroll relative z-[2] block min-h-[360px] w-full resize-y overflow-auto bg-transparent py-5 pl-16 pr-5 font-mono text-[13px] leading-6 whitespace-pre text-transparent caret-[#e9e1d4] outline-none placeholder:text-[#81786b] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/20 sm:min-h-[440px] sm:pl-[4.5rem] sm:pr-6"
               />
             </div>
 
