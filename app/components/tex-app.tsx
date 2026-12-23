@@ -88,14 +88,29 @@ export function TexApp() {
                 <FileTexIcon className="h-4 w-4 shrink-0 text-accent" />
                 <span className="truncate text-sm font-medium text-ink">{fileName}</span>
               </div>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-white px-3.5 text-xs font-semibold text-ink transition hover:border-ink/25 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <UploadIcon className="h-4 w-4" />
-                Choose .tex file
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-white px-3.5 text-xs font-semibold text-ink transition hover:border-ink/25 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <UploadIcon className="h-4 w-4" />
+                  Choose .tex file
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSource("");
+                    setFileName("pasted.tex");
+                    setError(null);
+                  }}
+                  aria-label="Clear LaTeX source"
+                  disabled={!source && fileName === "pasted.tex" && !error}
+                  className="inline-flex h-9 items-center rounded-full border border-line bg-white px-3.5 text-xs font-semibold text-ink transition hover:border-ink/25 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  Clear
+                </button>
+              </div>
             </div>
 
             <div className="relative">
