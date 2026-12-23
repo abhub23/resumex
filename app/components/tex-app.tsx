@@ -147,19 +147,7 @@ export function TexApp() {
               />
             </div>
 
-            <div className="flex flex-col gap-3 border-t border-line bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-              <p className="text-xs leading-5 text-muted">
-                Rendering sends your source to{" "}
-                <a
-                  href="https://texlive.net"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-ink underline decoration-ink/30 underline-offset-2 hover:text-accent"
-                >
-                  TeX Live
-                </a>
-                .
-              </p>
+            <div className="flex flex-col gap-3 border-t border-line bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-5">
               <button
                 type="button"
                 onClick={handleView}
