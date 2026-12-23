@@ -3,19 +3,19 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { detectEngine, engineLabel, pdfNameFor, type Engine } from "@/lib/tex";
-import { VIEW_DOCUMENT_STORAGE_KEY } from "@/lib/document";
+import {
+  DOCUMENT_LOADING_SNAPSHOT,
+  DOCUMENT_STORAGE_ERROR_SNAPSHOT,
+  getDocumentSnapshot,
+  getServerDocumentSnapshot,
+  isStoredDocument,
+  subscribeToDocument,
+  type StoredDocument,
+} from "@/lib/document";
 import type { CompileError } from "@/lib/types";
 import { findTechnologiesInText } from "@/lib/techstack";
 import { ArrowRightIcon, DownloadIcon, FileTexIcon, RefreshIcon } from "../components/icons";
 import { PdfViewer } from "../components/pdf-viewer";
-
-const LOADING_SNAPSHOT = "__texview_loading__";
-const STORAGE_ERROR_SNAPSHOT = "__texview_storage_error__";
-
-type StoredDocument = {
-  name: string;
-  source: string;
-};
 
 type LoadState =
   | { status: "loading" }
@@ -34,41 +34,15 @@ type ErrorPayload = {
   log?: string;
 };
 
-function isStoredDocument(value: unknown): value is StoredDocument {
-  if (typeof value !== "object" || value === null) return false;
-  return (
-    "name" in value &&
-    typeof value.name === "string" &&
-    "source" in value &&
-    typeof value.source === "string"
-  );
-}
-
-function subscribeToDocument() {
-  return () => {};
-}
-
-function getDocumentSnapshot(): string | null {
-  try {
-    return sessionStorage.getItem(VIEW_DOCUMENT_STORAGE_KEY);
-  } catch {
-    return STORAGE_ERROR_SNAPSHOT;
-  }
-}
-
-function getServerSnapshot() {
-  return LOADING_SNAPSHOT;
-}
-
 export function ViewDocument() {
   const saved = useSyncExternalStore(
     subscribeToDocument,
     getDocumentSnapshot,
-    getServerSnapshot,
+    getServerDocumentSnapshot,
   );
   const state = useMemo<LoadState>(() => {
-    if (saved === LOADING_SNAPSHOT) return { status: "loading" };
-    if (saved === STORAGE_ERROR_SNAPSHOT) return { status: "error" };
+    if (saved === DOCUMENT_LOADING_SNAPSHOT) return { status: "loading" };
+    if (saved === DOCUMENT_STORAGE_ERROR_SNAPSHOT) return { status: "error" };
     if (!saved) return { status: "missing" };
 
     try {

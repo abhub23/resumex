@@ -1,8 +1,23 @@
 "use client";
 
-import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import {
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+} from "react";
 import { useRouter } from "next/navigation";
-import { VIEW_DOCUMENT_STORAGE_KEY } from "@/lib/document";
+import {
+  DOCUMENT_LOADING_SNAPSHOT,
+  DOCUMENT_STORAGE_ERROR_SNAPSHOT,
+  getDocumentSnapshot,
+  getServerDocumentSnapshot,
+  isStoredDocument,
+  subscribeToDocument,
+  VIEW_DOCUMENT_STORAGE_KEY,
+  type StoredDocument,
+} from "@/lib/document";
 import { ArrowRightIcon, FileTexIcon, UploadIcon } from "./icons";
 
 type HighlightedPart = {
@@ -49,11 +64,56 @@ export function TexApp() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
   const highlightRef = useRef<HTMLPreElement>(null);
-  const [source, setSource] = useState("");
-  const [fileName, setFileName] = useState("pasted.tex");
+  const savedDocument = useSyncExternalStore(
+    subscribeToDocument,
+    getDocumentSnapshot,
+    getServerDocumentSnapshot,
+  );
+  const restoredState = useMemo(() => {
+    if (savedDocument === DOCUMENT_LOADING_SNAPSHOT) {
+      return { document: null, error: null };
+    }
+    if (savedDocument === DOCUMENT_STORAGE_ERROR_SNAPSHOT) {
+      return {
+        document: null,
+        error: "We couldn't restore your saved document. Please check your browser's storage settings.",
+      };
+    }
+    if (!savedDocument) return { document: null, error: null };
+
+    try {
+      const parsed: unknown = JSON.parse(savedDocument);
+      return isStoredDocument(parsed)
+        ? { document: parsed, error: null }
+        : {
+            document: null,
+            error: "We couldn't restore your saved document. Please choose or paste a .tex file again.",
+          };
+    } catch {
+      return {
+        document: null,
+        error: "We couldn't restore your saved document. Please choose or paste a .tex file again.",
+      };
+    }
+  }, [savedDocument]);
+  const [editedDocument, setEditedDocument] = useState<StoredDocument | null>(null);
+  const activeDocument = editedDocument ?? restoredState.document;
+  const source = activeDocument?.source ?? "";
+  const fileName = activeDocument?.name ?? "pasted.tex";
   const [error, setError] = useState<string | null>(null);
   const highlightedParts = useMemo(() => highlightTexSource(source), [source]);
   const lineCount = source ? source.split(/\r\n|\r|\n/).length : 4;
+  const visibleError = error ?? (editedDocument === null ? restoredState.error : null);
+
+  const updateDocument = (document: StoredDocument) => {
+    setEditedDocument(document);
+    setError(null);
+    try {
+      localStorage.setItem(VIEW_DOCUMENT_STORAGE_KEY, JSON.stringify(document));
+    } catch {
+      setError("We couldn't save your document. Please check your browser's storage settings.");
+    }
+  };
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -67,9 +127,7 @@ export function TexApp() {
 
     try {
       const text = (await file.text()).replace(/^\uFEFF/, "");
-      setSource(text);
-      setFileName(file.name);
-      setError(null);
+      updateDocument({ name: file.name, source: text });
     } catch {
       setError("We couldn't read that file. Please try choosing it again.");
     }
@@ -82,10 +140,6 @@ export function TexApp() {
     }
 
     try {
-      sessionStorage.setItem(
-        VIEW_DOCUMENT_STORAGE_KEY,
-        JSON.stringify({ name: fileName, source }),
-      );
       router.push("/view");
     } catch {
       setError("We couldn't open the viewer. Please check your browser's storage settings.");
@@ -135,12 +189,16 @@ export function TexApp() {
                 <button
                   type="button"
                   onClick={() => {
-                    setSource("");
-                    setFileName("pasted.tex");
-                    setError(null);
+                    try {
+                      localStorage.removeItem(VIEW_DOCUMENT_STORAGE_KEY);
+                      setEditedDocument({ name: "pasted.tex", source: "" });
+                      setError(null);
+                    } catch {
+                      setError("We couldn't clear the saved document. Please check your browser's storage settings.");
+                    }
                   }}
                   aria-label="Clear LaTeX source"
-                  disabled={!source && fileName === "pasted.tex" && !error}
+                  disabled={!source && fileName === "pasted.tex" && !visibleError}
                   className="inline-flex h-9 items-center rounded-full border border-line bg-white px-3.5 text-xs font-semibold text-ink transition hover:border-ink/25 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   Clear
@@ -178,9 +236,10 @@ export function TexApp() {
               <textarea
                 value={source}
                 onChange={(event) => {
-                  setSource(event.target.value);
-                  setError(null);
-                  if (fileName !== "pasted.tex") setFileName("pasted.tex");
+                  updateDocument({
+                    name: fileName === "pasted.tex" ? fileName : "pasted.tex",
+                    source: event.target.value,
+                  });
                 }}
                 onScroll={(event) => {
                   if (lineNumbersRef.current) {
@@ -207,18 +266,18 @@ export function TexApp() {
                 onClick={handleView}
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-white transition hover:bg-[#aa431f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                View document
+                Compile
                 <ArrowRightIcon className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          {error && (
+          {visibleError && (
             <p
               role="alert"
               className="mt-4 rounded-xl border border-[#ecc9bb] bg-[#fff8f4] px-4 py-3 text-sm text-[#954027]"
             >
-              {error}
+              {visibleError}
             </p>
           )}
 
