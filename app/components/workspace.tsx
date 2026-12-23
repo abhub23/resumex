@@ -133,7 +133,7 @@ function ErrorState({ error, engine, onRetry, onEngineChange }: ErrorStateProps)
             <button
               type="button"
               onClick={() => onEngineChange("xelatex")}
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-accent px-4 text-xs font-semibold text-white shadow-[0_10px_20px_-10px_rgba(194,81,44,0.8)] transition hover:bg-[#aa431f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-accent px-4 text-xs font-semibold text-white transition hover:bg-[#aa431f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Try with XeLaTeX
             </button>
@@ -279,7 +279,7 @@ export function Workspace({
             }}
             className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
               canDownload
-                ? "bg-accent text-white shadow-[0_10px_22px_-10px_rgba(194,81,44,0.85)] hover:bg-[#aa431f]"
+                ? "bg-accent text-white hover:bg-[#aa431f]"
                 : "pointer-events-none bg-ink/[0.08] text-ink/35"
             }`}
           >

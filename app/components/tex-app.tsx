@@ -205,7 +205,7 @@ export function TexApp() {
               <button
                 type="button"
                 onClick={handleView}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(194,81,44,0.85)] transition hover:bg-[#aa431f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-white transition hover:bg-[#aa431f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 View document
                 <ArrowRightIcon className="h-4 w-4" />

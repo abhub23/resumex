@@ -157,7 +157,7 @@ export function Landing({ onBrowse, onSample, onFile, fileError }: LandingProps)
               aria-hidden="true"
             />
             <div
-              className={`relative flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-white shadow-[0_12px_24px_-10px_rgba(194,81,44,0.8)] transition duration-300 ${
+              className={`relative flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-white transition duration-300 ${
                 isDragging ? "-translate-y-1.5 scale-110" : "group-hover:-translate-y-1"
               }`}
             >
