@@ -20,10 +20,10 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Texview — LaTeX source viewer",
+  title: "ResumeX — LaTeX resume viewer",
   description:
-    "Paste LaTeX source or open a .tex file to render and download the finished PDF.",
-  applicationName: "Texview",
+    "Paste LaTeX source or open a .tex file to typeset a resume, preview the finished PDF, and highlight skills from a job description.",
+  applicationName: "ResumeX",
 };
 
 export const viewport: Viewport = {
