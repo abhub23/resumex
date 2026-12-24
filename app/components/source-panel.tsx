@@ -84,7 +84,7 @@ export function SourcePanel({ source, fileName, onClose }: SourcePanelProps) {
   return (
     <aside
       aria-label="LaTeX source"
-      className="fixed inset-0 z-50 flex h-full w-full flex-col bg-[#211e19] text-[#e9e1d4] lg:static lg:z-auto lg:w-[380px] lg:shrink-0 lg:border-r lg:border-black/50 xl:w-[420px]"
+      className="fixed inset-0 z-50 flex h-full w-full flex-col bg-[#211e19] text-[#e9e1d4] lg:static lg:z-auto lg:w-95 lg:shrink-0 lg:border-r lg:border-black/50 xl:w-105"
     >
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-white/10 px-3.5">
         <div className="flex items-center gap-2">

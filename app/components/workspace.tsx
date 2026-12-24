@@ -42,35 +42,30 @@ function CompilingState({ engine }: { engine: Engine }) {
   return (
     <div className="preview-grid flex h-full w-full items-center justify-center overflow-hidden p-6">
       <div className="flex flex-col items-center">
-        <div className="relative h-[276px] w-[214px] overflow-hidden rounded-[3px] bg-white p-6 shadow-[0_28px_55px_-24px_rgba(55,38,18,0.45),0_2px_6px_rgba(55,38,18,0.08)] ring-1 ring-black/[0.05]">
-          <div className="animate-pulse space-y-2.5" aria-hidden="true">
-            <div className="h-4 w-1/2 rounded-full bg-[#2b2722]/15" />
-            <div className="h-[3px] w-full rounded-full bg-accent/55" />
-            <div className="space-y-1.5 pt-2">
-              <div className="h-[5px] w-full rounded-full bg-[#2b2722]/10" />
-              <div className="h-[5px] w-[92%] rounded-full bg-[#2b2722]/10" />
-              <div className="h-[5px] w-[70%] rounded-full bg-[#2b2722]/10" />
+        <div className="relative h-90 w-67.5 overflow-hidden rounded-sm bg-white p-7 shadow-[0_28px_55px_-24px_rgba(55,38,18,0.45),0_2px_6px_rgba(55,38,18,0.08)] ring-1 ring-black/5 sm:h-105 sm:w-78.75 sm:p-8">
+          <div className="animate-pulse space-y-3 sm:space-y-3.5" aria-hidden="true">
+            <div className="h-5 w-1/2 rounded-full bg-[#2b2722]/15 sm:h-6" />
+            <div className="h-1 w-full rounded-full bg-accent/55" />
+            <div className="space-y-2 pt-3">
+              <div className="h-1.5 w-full rounded-full bg-[#2b2722]/10 sm:h-2" />
+              <div className="h-1.5 w-[92%] rounded-full bg-[#2b2722]/10 sm:h-2" />
+              <div className="h-1.5 w-[70%] rounded-full bg-[#2b2722]/10 sm:h-2" />
             </div>
-            <div className="h-2.5 w-1/3 rounded-full bg-accent/35 pt-1" />
-            <div className="space-y-1.5">
-              <div className="h-[5px] w-full rounded-full bg-[#2b2722]/10" />
-              <div className="h-[5px] w-[86%] rounded-full bg-[#2b2722]/10" />
-              <div className="h-[5px] w-[94%] rounded-full bg-[#2b2722]/10" />
-              <div className="h-[5px] w-[58%] rounded-full bg-[#2b2722]/10" />
+            <div className="h-3 w-1/3 rounded-full bg-accent/35 sm:h-3.5" />
+            <div className="space-y-2">
+              <div className="h-1.5 w-full rounded-full bg-[#2b2722]/10 sm:h-2" />
+              <div className="h-1.5 w-[86%] rounded-full bg-[#2b2722]/10 sm:h-2" />
+              <div className="h-1.5 w-[94%] rounded-full bg-[#2b2722]/10 sm:h-2" />
+              <div className="h-1.5 w-[58%] rounded-full bg-[#2b2722]/10 sm:h-2" />
             </div>
-            <div className="h-2.5 w-2/5 rounded-full bg-accent/35 pt-1" />
-            <div className="space-y-1.5">
-              <div className="h-[5px] w-[90%] rounded-full bg-[#2b2722]/10" />
-              <div className="h-[5px] w-full rounded-full bg-[#2b2722]/10" />
-              <div className="h-[5px] w-[42%] rounded-full bg-[#2b2722]/10" />
+            <div className="h-3 w-2/5 rounded-full bg-accent/35 sm:h-3.5" />
+            <div className="space-y-2">
+              <div className="h-1.5 w-[90%] rounded-full bg-[#2b2722]/10 sm:h-2" />
+              <div className="h-1.5 w-full rounded-full bg-[#2b2722]/10 sm:h-2" />
+              <div className="h-1.5 w-[42%] rounded-full bg-[#2b2722]/10 sm:h-2" />
             </div>
           </div>
           <div className="paper-shimmer absolute inset-0" aria-hidden="true" />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-accent shadow-[0_12px_30px_-10px_rgba(55,38,18,0.4)] ring-1 ring-black/[0.05]">
-              <span className="h-5 w-5 animate-spin rounded-full border-2 border-accent/25 border-t-accent" />
-            </div>
-          </div>
         </div>
         <p className="mt-7 text-sm font-semibold tracking-[-0.01em] text-ink">
           Typesetting your document…
@@ -112,7 +107,7 @@ function ErrorState({ error, engine, onRetry, onEngineChange }: ErrorStateProps)
           </div>
         </div>
 
-        <div className="mt-5 rounded-xl border border-[#eed7cb] bg-[#fdf2eb] px-3.5 py-3 font-mono text-[12px] leading-5 text-[#8c3a21] break-words">
+        <div className="mt-5 rounded-xl border border-[#eed7cb] bg-[#fdf2eb] px-3.5 py-3 font-mono text-[12px] leading-5 text-[#8c3a21] wrap-break-word">
           {error.error}
         </div>
 
@@ -151,7 +146,7 @@ function ErrorState({ error, engine, onRetry, onEngineChange }: ErrorStateProps)
               type="button"
               onClick={() => setShowLog((value) => !value)}
               aria-expanded={showLog}
-              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[11px] font-medium uppercase tracking-[0.14em] text-[#e7dccf] transition hover:bg-white/[0.04]"
+              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[11px] font-medium uppercase tracking-[0.14em] text-[#e7dccf] transition hover:bg-white/4"
             >
               <span>{showLog ? "Hide TeX log" : "Show TeX log"}</span>
               <ChevronDownIcon
@@ -192,11 +187,11 @@ export function Workspace({
   const canDownload = phase === "ready" && Boolean(pdfUrl);
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-[26rem] flex-col bg-[#e8e1d5]">
+    <div className="flex h-[calc(100dvh-4rem)] min-h-104 flex-col bg-[#e8e1d5]">
       <div className="relative z-30 flex flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-line bg-paper/95 px-4 py-2.5 sm:px-6">
-        <div className="flex min-w-0 flex-1 basis-[220px] items-center gap-3">
+        <div className="flex min-w-0 flex-1 basis-55 items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-accent shadow-[0_2px_6px_rgba(55,38,18,0.06)] ring-1 ring-line">
-            <FileTexIcon className="h-[18px] w-[18px]" />
+            <FileTexIcon className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
             <p
@@ -280,7 +275,7 @@ export function Workspace({
             className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
               canDownload
                 ? "bg-accent text-white hover:bg-[#aa431f]"
-                : "pointer-events-none bg-ink/[0.08] text-ink/35"
+                : "pointer-events-none bg-ink/8 text-ink/35"
             }`}
           >
             <DownloadIcon className="h-4 w-4" />
