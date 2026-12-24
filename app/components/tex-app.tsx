@@ -13,6 +13,8 @@ import {
   type DragEvent,
 } from "react";
 import { useRouter } from "next/navigation";
+import { compilePdf, peekCachedPdf } from "@/lib/compile-client";
+import { detectEngine } from "@/lib/tex";
 import {
   DOCUMENT_LOADING_SNAPSHOT,
   DOCUMENT_STORAGE_ERROR_SNAPSHOT,
@@ -135,6 +137,36 @@ export function TexApp() {
   const lineCount = source ? source.split(/\r\n|\r|\n/).length : 0;
   const gutterLines = Math.max(lineCount, 4);
   const visibleError = error ?? (editedDocument === null ? restoredState.error : null);
+  const [prefetch, setPrefetch] = useState<{
+    key: string;
+    status: "compiling" | "ready" | "idle";
+  } | null>(null);
+  const prefetchKeyRef = useRef<string | null>(null);
+  const sourceEngine = useMemo(() => detectEngine(source), [source]);
+  const sourceKey = `${sourceEngine}\u0000${source}`;
+  const prefetchStatus = prefetch?.key === sourceKey ? prefetch.status : "idle";
+  const sourceComplete =
+    source.includes("\\begin{document}") && source.includes("\\end{document}");
+
+  useEffect(() => {
+    if (!sourceComplete || !source.trim()) return;
+    if (prefetchKeyRef.current === sourceKey) return;
+
+    const timer = window.setTimeout(() => {
+      prefetchKeyRef.current = sourceKey;
+      if (peekCachedPdf(source, sourceEngine)) {
+        setPrefetch({ key: sourceKey, status: "ready" });
+        return;
+      }
+      setPrefetch({ key: sourceKey, status: "compiling" });
+      void compilePdf(source, sourceEngine).then((outcome) => {
+        if (prefetchKeyRef.current !== sourceKey) return;
+        setPrefetch({ key: sourceKey, status: outcome.ok ? "ready" : "idle" });
+      });
+    }, 900);
+
+    return () => window.clearTimeout(timer);
+  }, [source, sourceEngine, sourceKey, sourceComplete]);
 
   const persistDocument = (document: StoredDocument) => {
     setEditedDocument(document);
@@ -210,6 +242,8 @@ export function TexApp() {
       setError("Paste some LaTeX or choose a .tex file before viewing.");
       return;
     }
+
+    void compilePdf(source, detectEngine(source));
 
     try {
       router.push("/view");
@@ -407,6 +441,22 @@ export function TexApp() {
                       <AlertIcon className="h-3.5 w-3.5" />
                       Not saved — storage is blocked
                     </span>
+                  )}
+                  {prefetchStatus !== "idle" && (
+                    <>
+                      <span className="hidden h-3 w-px bg-line sm:block" aria-hidden="true" />
+                      {prefetchStatus === "compiling" ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="spinner h-3 w-3" aria-hidden="true" />
+                          Preparing PDF…
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-[#4f7a58]">
+                          <CheckIcon className="h-3.5 w-3.5" />
+                          PDF ready
+                        </span>
+                      )}
+                    </>
                   )}
                 </div>
 

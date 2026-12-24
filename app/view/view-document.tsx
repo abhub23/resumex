@@ -20,6 +20,8 @@ import {
   type StoredDocument,
 } from "@/lib/document";
 import type { CompileError } from "@/lib/types";
+import { compilePdf } from "@/lib/compile-client";
+import { loadPdfJs } from "@/lib/pdfjs";
 import { findTechnologiesInText } from "@/lib/techstack";
 import {
   AlertIcon,
@@ -43,12 +45,6 @@ type CompileResult =
   | { status: "compiling"; source: string | null }
   | { status: "ready"; source: string; data: ArrayBuffer; url: string }
   | { status: "error"; source: string; error: CompileError };
-
-type ErrorPayload = {
-  error?: string;
-  hint?: string;
-  log?: string;
-};
 
 export function ViewDocument() {
   const saved = useSyncExternalStore(
@@ -88,62 +84,29 @@ export function ViewDocument() {
 
   useEffect(() => {
     if (!document || !engine) return;
+    let cancelled = false;
 
-    const controller = new AbortController();
-    let downloadUrl: string | null = null;
+    // Warm the PDF.js chunk while TeX Live is still working so the first page paints sooner.
+    void loadPdfJs().catch(() => undefined);
 
     const compile = async () => {
-      try {
-        const response = await fetch("/api/compile", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ source: document.source, engine }),
-          signal: controller.signal,
-        });
-
-        if (controller.signal.aborted) return;
-        const contentType = response.headers.get("content-type") ?? "";
-
-        if (response.ok && contentType.includes("application/pdf")) {
-          const data = await response.arrayBuffer();
-          if (controller.signal.aborted) return;
-          downloadUrl = URL.createObjectURL(new Blob([data], { type: "application/pdf" }));
-          setResult({ status: "ready", source: document.source, data, url: downloadUrl });
-          return;
-        }
-
-        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
-        if (controller.signal.aborted) return;
+      const outcome = await compilePdf(document.source, engine, { force: retryCount > 0 });
+      if (cancelled) return;
+      if (outcome.ok) {
         setResult({
-          status: "error",
+          status: "ready",
           source: document.source,
-          error: {
-            kind: response.status === 422 ? "compile" : "network",
-            error: payload?.error ?? "The document could not be typeset. Please try again.",
-            hint: payload?.hint,
-            log: payload?.log,
-          },
+          data: outcome.pdf.data,
+          url: outcome.pdf.url,
         });
-      } catch (caught) {
-        if (controller.signal.aborted) return;
-        setResult({
-          status: "error",
-          source: document.source,
-          error: {
-            kind: "network",
-            error:
-              caught instanceof Error
-                ? "We couldn't reach the typesetting service. Check your connection and try again."
-                : "An unexpected error occurred while typesetting the document.",
-          },
-        });
+      } else {
+        setResult({ status: "error", source: document.source, error: outcome.failure });
       }
     };
 
     void compile();
     return () => {
-      controller.abort();
-      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+      cancelled = true;
     };
   }, [document, engine, retryCount]);
 

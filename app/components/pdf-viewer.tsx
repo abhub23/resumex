@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import { loadPdfJs } from "@/lib/pdfjs";
 import { findTechnologyMatches, type Technology } from "@/lib/techstack";
 import { ExternalLinkIcon, FitIcon, MinusIcon, PlusIcon } from "./icons";
 
@@ -101,7 +102,7 @@ function PdfPage({ pdf, pageNumber, pageCount, width, aspect, technologies }: Pd
       const viewport = page.getViewport({ scale: width / base.width });
       const [textContent, pdfjs] = await Promise.all([
         page.getTextContent(),
-        import("pdfjs-dist"),
+        loadPdfJs(),
       ]);
       if (cancelled) return;
 
@@ -197,11 +198,7 @@ export function PdfViewer({
 
     (async () => {
       try {
-        const pdfjs = await import("pdfjs-dist");
-        pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-          "pdfjs-dist/build/pdf.worker.min.mjs",
-          import.meta.url,
-        ).toString();
+        const pdfjs = await loadPdfJs();
 
         // Always hand PDF.js a fresh copy: the worker takes ownership of the buffer.
         loadingTask = pdfjs.getDocument({ data: new Uint8Array(data.slice(0)) });
