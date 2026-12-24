@@ -157,15 +157,14 @@ function PdfPage({ pdf, pageNumber, pageCount, width, aspect, technologies }: Pd
       >
         <canvas
           ref={canvasRef}
-          className={`absolute inset-0 h-full w-full transition-opacity duration-200 ${
-            rendered ? "opacity-100" : "opacity-0"
-          }`}
+          data-rendered={rendered}
+          className="page-canvas absolute inset-0 h-full w-full"
           aria-label={`Page ${pageNumber} of ${pageCount}`}
         />
         <div
           ref={textLayerRef}
           aria-hidden="true"
-          className="pdf-text-layer pointer-events-none absolute inset-0 z-[2]"
+          className="pdf-text-layer pointer-events-none absolute inset-0 z-2"
         />
         {!rendered && <div className="paper-shimmer absolute inset-0 bg-white" aria-hidden="true" />}
       </div>
@@ -270,8 +269,8 @@ export function PdfViewer({
 
       {!pdf && !loadError && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="flex items-center gap-3 rounded-full border border-white/70 bg-white/90 px-4 py-2.5 text-xs font-medium text-ink shadow-[0_12px_35px_-15px_rgba(43,30,15,0.4)] backdrop-blur">
-            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent/25 border-t-accent" />
+          <div className="alert-in flex items-center gap-3 rounded-full border border-white/70 bg-surface/95 px-4 py-2.5 text-xs font-medium text-ink shadow-[0_12px_35px_-15px_rgba(43,30,15,0.4)] backdrop-blur">
+            <span className="spinner h-3.5 w-3.5" aria-hidden="true" />
             Rendering pages…
           </div>
         </div>
@@ -279,7 +278,7 @@ export function PdfViewer({
 
       {loadError && (
         <div className="absolute inset-0 flex items-center justify-center p-5">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-[#fffdf9] p-6 text-center shadow-[0_24px_60px_-30px_rgba(43,30,15,0.45)]">
+          <div className="alert-in w-full max-w-md rounded-3xl border border-line bg-surface p-6 text-center shadow-[0_24px_60px_-30px_rgba(43,30,15,0.45)]">
             <p className="font-display text-3xl leading-tight text-ink">Almost there.</p>
             <p className="mt-2 text-sm leading-6 text-muted">{loadError}</p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
@@ -287,7 +286,7 @@ export function PdfViewer({
                 href={downloadUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-paper transition hover:bg-black"
+                className="press inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-paper hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               >
                 <ExternalLinkIcon className="h-4 w-4" />
                 Open PDF
@@ -295,7 +294,7 @@ export function PdfViewer({
               <a
                 href={downloadUrl}
                 download={downloadName}
-                className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-xs font-semibold text-ink transition hover:bg-black/[0.04]"
+                className="press inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-xs font-semibold text-ink hover:bg-black/4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 Download instead
               </a>
@@ -306,14 +305,14 @@ export function PdfViewer({
 
       {isReady && (
         <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-3 sm:bottom-6">
-          <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/80 bg-[#fffdf9]/95 p-1.5 shadow-[0_18px_45px_-16px_rgba(43,30,15,0.5)] backdrop-blur">
+          <div className="toolbar-in pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/80 bg-surface/95 p-1.5 shadow-[0_18px_45px_-16px_rgba(43,30,15,0.5)] backdrop-blur">
             <button
               type="button"
               onClick={() => setZoomIndex((index) => Math.max(0, index - 1))}
               disabled={zoomIndex === 0}
               aria-label="Zoom out"
               title="Zoom out"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-ink transition hover:bg-black/[0.06] disabled:cursor-not-allowed disabled:opacity-30"
+              className="press-sm flex h-8 w-8 items-center justify-center rounded-full text-ink hover:bg-black/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
             >
               <MinusIcon className="h-4 w-4" />
             </button>
@@ -322,7 +321,7 @@ export function PdfViewer({
               onClick={() => setZoomIndex(DEFAULT_ZOOM_INDEX)}
               title="Reset to fit width"
               aria-label={`Zoom ${Math.round(zoom * 100)} percent. Reset to fit width`}
-              className="min-w-14 rounded-full px-2 py-1.5 text-center font-mono text-xs font-medium text-ink transition hover:bg-black/[0.06]"
+              className="press-sm min-w-14 rounded-full px-2 py-1.5 text-center font-mono text-xs font-medium tabular-nums text-ink hover:bg-black/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
             >
               {Math.round(zoom * 100)}%
             </button>
@@ -332,7 +331,7 @@ export function PdfViewer({
               disabled={zoomIndex === ZOOM_STEPS.length - 1}
               aria-label="Zoom in"
               title="Zoom in"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-ink transition hover:bg-black/[0.06] disabled:cursor-not-allowed disabled:opacity-30"
+              className="press-sm flex h-8 w-8 items-center justify-center rounded-full text-ink hover:bg-black/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
             >
               <PlusIcon className="h-4 w-4" />
             </button>
@@ -341,7 +340,7 @@ export function PdfViewer({
               type="button"
               onClick={() => setZoomIndex(DEFAULT_ZOOM_INDEX)}
               title="Fit page to width"
-              className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-ink transition hover:bg-black/[0.06]"
+              className="press-sm flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-ink hover:bg-black/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
             >
               <FitIcon className="h-4 w-4" />
               <span className="hidden sm:inline">Fit width</span>

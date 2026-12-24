@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 import { detectEngine, engineLabel, pdfNameFor, type Engine } from "@/lib/tex";
 import {
   DOCUMENT_LOADING_SNAPSHOT,
@@ -14,7 +21,16 @@ import {
 } from "@/lib/document";
 import type { CompileError } from "@/lib/types";
 import { findTechnologiesInText } from "@/lib/techstack";
-import { ArrowRightIcon, DownloadIcon, FileTexIcon, RefreshIcon } from "../components/icons";
+import {
+  AlertIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  DownloadIcon,
+  FileTexIcon,
+  RefreshIcon,
+} from "../components/icons";
 import { PdfViewer } from "../components/pdf-viewer";
 
 type LoadState =
@@ -61,6 +77,7 @@ export function ViewDocument() {
   const [retryCount, setRetryCount] = useState(0);
   const [pageCount, setPageCount] = useState(0);
   const [jobDescription, setJobDescription] = useState("");
+  const [showLog, setShowLog] = useState(false);
   const onPageCount = useCallback((count: number) => setPageCount(count), []);
   const highlightedTechnologies = useMemo(
     () => findTechnologiesInText(jobDescription),
@@ -135,38 +152,42 @@ export function ViewDocument() {
   const downloadName = document ? pdfNameFor(document.name) : "document.pdf";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#e8e1d5] text-ink">
-      <header className="relative z-10 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-4 py-2.5 sm:px-8">
+    <div className="flex h-dvh flex-col overflow-hidden bg-paper-deep text-ink">
+      <header className="relative z-10 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-paper/90 px-4 py-2.5 backdrop-blur sm:px-8">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 rounded-full text-sm font-semibold text-ink transition hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+          className="press group inline-flex h-9 items-center gap-2 rounded-full border border-transparent pl-1.5 pr-3 text-sm font-semibold text-ink hover:border-line hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <span aria-hidden="true">←</span>
+          <ArrowLeftIcon className="h-4 w-4 text-muted transition-colors duration-150 group-hover:text-ink" />
           Back to editor
         </Link>
 
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-2.5">
           {document && (
-            <div className="flex min-w-0 items-center gap-2 text-sm text-muted">
+            <div className="hidden min-w-0 items-center gap-2 rounded-full border border-ink/[0.07] bg-white/60 py-1.5 pl-2.5 pr-3.5 text-xs text-muted sm:flex">
               <FileTexIcon className="h-4 w-4 shrink-0 text-accent" />
-              <span className="truncate">{document.name}</span>
+              <span className="truncate font-medium text-ink">{document.name}</span>
               {engine && (
-                <span className="hidden shrink-0 text-xs sm:inline">
-                  · {engineLabel(engine)}
-                  {currentResult.status === "ready" && pageCount > 0
-                    ? ` · ${pageCount} ${pageCount === 1 ? "page" : "pages"}`
-                    : ""}
+                <span className="hidden shrink-0 items-center gap-1.5 sm:inline-flex">
+                  <span className="h-0.5 w-0.5 rounded-full bg-muted/50" aria-hidden="true" />
+                  {engineLabel(engine)}
+                  {currentResult.status === "ready" && pageCount > 0 && (
+                    <>
+                      <span className="h-0.5 w-0.5 rounded-full bg-muted/50" aria-hidden="true" />
+                      {pageCount} {pageCount === 1 ? "page" : "pages"}
+                    </>
+                  )}
                 </span>
               )}
             </div>
           )}
 
-          {document && (
-            currentResult.status === "ready" ? (
+          {document &&
+            (currentResult.status === "ready" ? (
               <a
                 href={currentResult.url}
                 download={downloadName}
-                className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-accent px-3.5 text-xs font-semibold text-white transition hover:bg-[#aa431f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="press inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-accent px-3.5 text-xs font-semibold text-white hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <DownloadIcon className="h-4 w-4" />
                 Download PDF
@@ -175,44 +196,96 @@ export function ViewDocument() {
               <button
                 type="button"
                 disabled
-                className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-ink/[0.08] px-3.5 text-xs font-semibold text-ink/40"
+                className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-ink/8 px-3.5 text-xs font-semibold text-ink/45"
               >
-                <DownloadIcon className="h-4 w-4" />
-                Download PDF
+                {currentResult.status === "compiling" ? (
+                  "Typesetting…"
+                ) : (
+                  <>
+                    <DownloadIcon className="h-4 w-4" />
+                    Download PDF
+                  </>
+                )}
               </button>
-            )
-          )}
+            ))}
         </div>
       </header>
 
       {state.status === "ready" && currentResult.status === "ready" ? (
         <main className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <aside className="flex h-64 shrink-0 flex-col gap-3 border-b border-line bg-paper p-4 md:h-auto md:w-[320px] md:border-b-0 md:border-r md:p-5 lg:w-[360px]">
-            <div>
-              <label
-                htmlFor="job-description"
-                className="text-sm font-semibold text-ink"
-              >
-                Job description
-              </label>
-              <p className="mt-1 text-xs leading-5 text-muted">
-                Technologies from the description are highlighted in the resume.
-              </p>
+          <aside className="flex max-h-[48vh] shrink-0 flex-col gap-3.5 overflow-y-auto border-b border-line bg-paper p-4 md:h-auto md:max-h-none md:w-85 md:overflow-y-auto md:border-b-0 md:border-r md:p-5 lg:w-95">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-accent">
+                  Match
+                </p>
+                <h2 className="mt-1.5 font-display text-[1.7rem] leading-none tracking-[-0.01em] text-ink">
+                  Job description
+                </h2>
+              </div>
+              {jobDescription && (
+                <button
+                  type="button"
+                  onClick={() => setJobDescription("")}
+                  aria-label="Clear job description"
+                  title="Clear job description"
+                  className="press-sm mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-ink/6 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <CloseIcon className="h-4 w-4" />
+                </button>
+              )}
             </div>
+            <p className="-mt-1 text-xs leading-5 text-muted">
+              Paste a role and the technologies it mentions light up in the resume.
+            </p>
+            <label htmlFor="job-description" className="sr-only">
+              Job description
+            </label>
             <textarea
               id="job-description"
               value={jobDescription}
               onChange={(event) => setJobDescription(event.target.value)}
               placeholder="Paste a job description here…"
-              className="min-h-0 flex-1 resize-none rounded-xl border border-line bg-white p-3.5 text-sm leading-6 text-ink outline-none placeholder:text-muted/70 focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="source-scroll min-h-36 flex-1 resize-none rounded-2xl border border-line bg-surface p-3.5 text-sm leading-6 text-ink shadow-[inset_0_1px_2px_rgba(55,38,18,0.04)] outline-none transition-[border-color] duration-200 ease-out placeholder:text-muted/65 focus:border-accent/55 md:min-h-0"
             />
-            <p aria-live="polite" className="text-xs leading-5 text-muted">
-              {highlightedTechnologies.length > 0
-                ? `${highlightedTechnologies.length} ${
-                    highlightedTechnologies.length === 1 ? "technology" : "technologies"
-                  } detected. Matches are highlighted in the PDF.`
-                : "Paste a job description to detect technologies."}
-            </p>
+
+            <div className="shrink-0">
+              {highlightedTechnologies.length > 0 ? (
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p
+                      aria-live="polite"
+                      className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted"
+                    >
+                      {highlightedTechnologies.length}{" "}
+                      {highlightedTechnologies.length === 1 ? "match" : "matches"}
+                    </p>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
+                      <span
+                        className="h-2.5 w-2.5 rounded-[3px] bg-[#ffde66] ring-1 ring-inset ring-black/10"
+                        aria-hidden="true"
+                      />
+                      highlighted in PDF
+                    </span>
+                  </div>
+                  <ul className="mt-2.5 flex flex-wrap gap-1.5">
+                    {highlightedTechnologies.map((technology, index) => (
+                      <li
+                        key={technology.name}
+                        className="chip-in inline-flex items-center rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent-strong ring-1 ring-inset ring-accent/15"
+                        style={{ "--chip-index": Math.min(index, 8) } as CSSProperties}
+                      >
+                        {technology.name}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="text-xs leading-5 text-muted">
+                  No technologies detected yet. Paste a job description above to see matches here.
+                </p>
+              )}
+            </div>
           </aside>
           <div className="min-h-0 min-w-0 flex-1">
             <PdfViewer
@@ -225,54 +298,112 @@ export function ViewDocument() {
           </div>
         </main>
       ) : state.status === "ready" && currentResult.status === "error" ? (
-        <main className="preview-grid flex flex-1 items-start justify-center overflow-auto p-4 sm:items-center sm:p-8">
-          <section className="my-auto w-full max-w-2xl rounded-[22px] border border-[#e6cabc] bg-[#fffaf7] p-5 shadow-[0_28px_60px_-34px_rgba(55,38,18,0.45)] sm:p-7">
-            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.17em] text-accent">
-              {currentResult.error.kind === "compile" ? "Compilation failed" : "Preview unavailable"}
-            </p>
-            <h1 className="mt-2 font-display text-4xl leading-tight">
-              We couldn’t render this document.
-            </h1>
-            <p className="mt-4 rounded-xl border border-[#eed7cb] bg-[#fdf2eb] px-3.5 py-3 font-mono text-[12px] leading-5 text-[#8c3a21]">
+        <main className="preview-grid flex min-h-0 flex-1 items-start justify-center overflow-auto p-4 sm:items-center sm:p-8">
+          <section className="alert-in my-auto w-full max-w-2xl rounded-3xl border border-[#e6cabc] bg-[#fffaf7] p-5 shadow-[0_28px_60px_-34px_rgba(55,38,18,0.45)] sm:p-7">
+            <div className="flex items-start gap-3.5 sm:gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fbe5da] text-accent">
+                <AlertIcon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.17em] text-accent">
+                  {currentResult.error.kind === "compile"
+                    ? "Compilation failed"
+                    : "Preview unavailable"}
+                </p>
+                <h1 className="mt-1.5 font-display text-[2rem] leading-[1.05] tracking-[-0.01em] sm:text-[2.35rem]">
+                  We couldn’t render this document.
+                </h1>
+              </div>
+            </div>
+            <p className="mt-5 rounded-xl border border-[#eed7cb] bg-[#fdf2eb] px-3.5 py-3 font-mono text-[12px] leading-5 text-[#8c3a21] wrap-break-word">
               {currentResult.error.error}
             </p>
             {currentResult.error.hint && (
-              <p className="mt-3 text-sm leading-6 text-muted">{currentResult.error.hint}</p>
+              <p className="mt-3.5 text-[13.5px] leading-6 text-muted">{currentResult.error.hint}</p>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                setResult({ status: "compiling", source: currentResult.source });
-                setRetryCount((count) => count + 1);
-              }}
-              className="mt-5 inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-paper transition hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-              <RefreshIcon className="h-4 w-4" />
-              Try again
-            </button>
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLog(false);
+                  setResult({ status: "compiling", source: currentResult.source });
+                  setRetryCount((count) => count + 1);
+                }}
+                className="press inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-paper hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                <RefreshIcon className="h-4 w-4" />
+                Try again
+              </button>
+            </div>
             {currentResult.error.log && (
-              <details className="mt-5 overflow-hidden rounded-xl border border-[#ead7cd] bg-[#241f1b]">
-                <summary className="cursor-pointer px-4 py-3 text-[11px] font-medium uppercase tracking-[0.14em] text-[#e7dccf]">
-                  Show TeX log
-                </summary>
-                <pre className="source-scroll max-h-72 overflow-auto border-t border-white/10 p-4 font-mono text-[11px] leading-[1.65] whitespace-pre-wrap text-[#e6dbce]">
-                  {currentResult.error.log}
-                </pre>
-              </details>
+              <div className="mt-6 overflow-hidden rounded-xl border border-[#ead7cd] bg-[#241f1b]">
+                <button
+                  type="button"
+                  onClick={() => setShowLog((value) => !value)}
+                  aria-expanded={showLog}
+                  className="press flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[11px] font-medium uppercase tracking-[0.14em] text-[#e7dccf] hover:bg-white/4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#efbd7e]"
+                >
+                  <span>{showLog ? "Hide TeX log" : "Show TeX log"}</span>
+                  <ChevronDownIcon
+                    className={`h-3.5 w-3.5 text-[#b7aa99] transition-transform duration-200 ease-out ${
+                      showLog ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                <div className="log-disclosure" data-open={showLog}>
+                  <div>
+                    <pre className="source-scroll max-h-72 overflow-auto border-t border-white/10 p-4 font-mono text-[11px] leading-[1.65] whitespace-pre-wrap text-[#e6dbce]">
+                      {currentResult.error.log}
+                    </pre>
+                  </div>
+                </div>
+              </div>
             )}
           </section>
         </main>
       ) : state.status === "ready" ? (
-        <main className="preview-grid flex flex-1 items-center justify-center">
-          <div className="flex items-center gap-3 rounded-full border border-white/70 bg-white/90 px-4 py-2.5 text-sm font-medium text-ink shadow-[0_12px_35px_-15px_rgba(43,30,15,0.4)]">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent/25 border-t-accent" />
-            Typesetting your LaTeX…
+        <main className="preview-grid flex min-h-0 flex-1 items-center justify-center overflow-auto p-6">
+          <div className="rise-in flex flex-col items-center">
+            <div className="relative h-90 w-67.5 overflow-hidden rounded-sm bg-white p-7 shadow-[0_28px_55px_-24px_rgba(55,38,18,0.45),0_2px_6px_rgba(55,38,18,0.08)] ring-1 ring-black/5 sm:h-105 sm:w-78.75 sm:p-8">
+              <div className="space-y-3 sm:space-y-3.5" aria-hidden="true">
+                <div className="h-5 w-1/2 rounded-full bg-[#2b2722]/15 sm:h-6" />
+                <div className="h-1 w-full rounded-full bg-accent/55" />
+                <div className="space-y-2 pt-3">
+                  <div className="h-1.5 w-full rounded-full bg-[#2b2722]/10 sm:h-2" />
+                  <div className="h-1.5 w-[92%] rounded-full bg-[#2b2722]/10 sm:h-2" />
+                  <div className="h-1.5 w-[70%] rounded-full bg-[#2b2722]/10 sm:h-2" />
+                </div>
+                <div className="h-3 w-1/3 rounded-full bg-accent/35 sm:h-3.5" />
+                <div className="space-y-2">
+                  <div className="h-1.5 w-full rounded-full bg-[#2b2722]/10 sm:h-2" />
+                  <div className="h-1.5 w-[86%] rounded-full bg-[#2b2722]/10 sm:h-2" />
+                  <div className="h-1.5 w-[94%] rounded-full bg-[#2b2722]/10 sm:h-2" />
+                  <div className="h-1.5 w-[58%] rounded-full bg-[#2b2722]/10 sm:h-2" />
+                </div>
+                <div className="h-3 w-2/5 rounded-full bg-accent/35 sm:h-3.5" />
+                <div className="space-y-2">
+                  <div className="h-1.5 w-[90%] rounded-full bg-[#2b2722]/10 sm:h-2" />
+                  <div className="h-1.5 w-full rounded-full bg-[#2b2722]/10 sm:h-2" />
+                  <div className="h-1.5 w-[42%] rounded-full bg-[#2b2722]/10 sm:h-2" />
+                </div>
+              </div>
+              <div className="paper-shimmer absolute inset-0" aria-hidden="true" />
+            </div>
+            <p className="mt-7 text-sm font-semibold tracking-[-0.01em] text-ink">
+              Typesetting your document…
+            </p>
+            <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              Running {engineLabel(engine ?? "pdflatex")} on TeX Live
+            </p>
           </div>
         </main>
       ) : (
-        <main className="flex flex-1 items-center justify-center px-5 py-16">
-          <div className="max-w-md rounded-3xl border border-ink/10 bg-white p-8 text-center shadow-[0_24px_60px_-34px_rgba(55,38,18,0.4)]">
-            <p className="font-display text-3xl">
+        <main className="landing-bg flex min-h-0 flex-1 items-center justify-center overflow-auto px-5 py-16">
+          <div className="rise-in max-w-md rounded-[26px] border border-ink/10 bg-surface p-8 text-center shadow-[0_1px_2px_rgba(55,38,18,0.06),0_24px_60px_-34px_rgba(55,38,18,0.4)]">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent ring-1 ring-inset ring-accent/10">
+              <FileTexIcon className="h-5 w-5" />
+            </span>
+            <p className="mt-5 font-display text-[2.1rem] leading-tight">
               {state.status === "error" ? "Couldn’t load your source." : "No source to render yet."}
             </p>
             <p className="mt-3 text-sm leading-6 text-muted">
@@ -282,10 +413,10 @@ export function ViewDocument() {
             </p>
             <Link
               href="/"
-              className="mt-6 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-white transition hover:bg-[#aa431f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="press group mt-6 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Go to editor
-              <ArrowRightIcon className="h-4 w-4" />
+              <ArrowRightIcon className="arrow-nudge h-4 w-4" />
             </Link>
           </div>
         </main>
