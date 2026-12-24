@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { isEngine, MAX_SOURCE_BYTES, type Engine } from "@/lib/tex";
 
 export const maxDuration = 60;
@@ -5,6 +6,8 @@ export const maxDuration = 60;
 const TEXLIVE_ENDPOINT = "https://texlive.net/cgi-bin/latexcgi";
 const UPSTREAM_TIMEOUT_MS = 55_000;
 const MAX_LOG_CHARS = 40_000;
+const MAX_CACHE_ENTRIES = 64;
+const MAX_CACHE_BYTES = 128 * 1024 * 1024;
 
 type Failure = {
   ok: false;
@@ -19,6 +22,59 @@ type Success = {
   ok: true;
   pdf: Uint8Array<ArrayBuffer>;
 };
+
+type CacheEntry = {
+  pdf: Uint8Array<ArrayBuffer>;
+  bytes: number;
+};
+
+const pdfCache = new Map<string, CacheEntry>();
+const inFlight = new Map<string, Promise<Success | Failure>>();
+let cacheBytes = 0;
+
+function cacheKey(source: string, engine: Engine): string {
+  return createHash("sha256").update(engine).update("\0").update(source).digest("hex");
+}
+
+function readCache(key: string): Uint8Array<ArrayBuffer> | null {
+  const entry = pdfCache.get(key);
+  if (!entry) return null;
+  pdfCache.delete(key);
+  pdfCache.set(key, entry);
+  return entry.pdf;
+}
+
+function writeCache(key: string, pdf: Uint8Array<ArrayBuffer>) {
+  if (pdf.byteLength > MAX_CACHE_BYTES / 4) return;
+  const existing = pdfCache.get(key);
+  if (existing) {
+    cacheBytes -= existing.bytes;
+    pdfCache.delete(key);
+  }
+  pdfCache.set(key, { pdf, bytes: pdf.byteLength });
+  cacheBytes += pdf.byteLength;
+
+  while (pdfCache.size > MAX_CACHE_ENTRIES || cacheBytes > MAX_CACHE_BYTES) {
+    const oldestKey = pdfCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    const oldest = pdfCache.get(oldestKey);
+    pdfCache.delete(oldestKey);
+    if (oldest) cacheBytes -= oldest.bytes;
+  }
+}
+
+function pdfResponse(pdf: Uint8Array<ArrayBuffer>, engine: Engine, cacheStatus: "hit" | "miss") {
+  return new Response(pdf, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Length": String(pdf.byteLength),
+      "Cache-Control": "no-store",
+      "X-Tex-Engine": engine,
+      "X-Tex-Cache": cacheStatus,
+    },
+  });
+}
 
 function clipLog(log: string): string {
   if (log.length <= MAX_LOG_CHARS) return log;
@@ -199,18 +255,26 @@ export async function POST(request: Request) {
     );
   }
 
-  const outcome = await compileWithTexLive(source.replace(/^\uFEFF/, ""), engine);
+  const normalizedSource = source.replace(/^\uFEFF/, "");
+  const key = cacheKey(normalizedSource, engine);
+  const cached = readCache(key);
+  if (cached) {
+    return pdfResponse(cached, engine, "hit");
+  }
+
+  let pending = inFlight.get(key);
+  if (!pending) {
+    pending = compileWithTexLive(normalizedSource, engine).finally(() => {
+      inFlight.delete(key);
+    });
+    inFlight.set(key, pending);
+  }
+
+  const outcome = await pending;
 
   if (outcome.ok) {
-    return new Response(outcome.pdf, {
-      status: 200,
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Length": String(outcome.pdf.byteLength),
-        "Cache-Control": "no-store",
-        "X-Tex-Engine": engine,
-      },
-    });
+    writeCache(key, outcome.pdf);
+    return pdfResponse(outcome.pdf, engine, "miss");
   }
 
   return Response.json(
