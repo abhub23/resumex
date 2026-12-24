@@ -5,16 +5,17 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs
 import { computePageHighlights, type HighlightRect } from "@/lib/pdf-highlights";
 import { loadPdfJs } from "@/lib/pdfjs";
 import type { Technology } from "@/lib/techstack";
-import { ExternalLinkIcon, FitIcon, MinusIcon, PlusIcon } from "./icons";
+import { ExternalLinkIcon } from "./icons";
 
-const ZOOM_STEPS = [0.5, 0.65, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5, 3];
-const DEFAULT_ZOOM_INDEX = ZOOM_STEPS.indexOf(1);
+export const ZOOM_STEPS = [0.5, 0.65, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5, 3];
+export const DEFAULT_ZOOM_INDEX = ZOOM_STEPS.indexOf(1);
 
 type PdfViewerProps = {
   data: ArrayBuffer;
   downloadUrl: string;
   downloadName: string;
-  onPageCount: (count: number) => void;
+  zoomIndex: number;
+  onPageCount?: (count: number) => void;
   highlightTechnologies?: readonly Technology[];
 };
 
@@ -157,6 +158,7 @@ export function PdfViewer({
   data,
   downloadUrl,
   downloadName,
+  zoomIndex,
   onPageCount,
   highlightTechnologies = NO_TECHNOLOGIES,
 }: PdfViewerProps) {
@@ -165,7 +167,6 @@ export function PdfViewer({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [aspect, setAspect] = useState(8.5 / 11);
   const [containerWidth, setContainerWidth] = useState(0);
-  const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
 
   useEffect(() => {
     let cancelled = false;
@@ -186,7 +187,7 @@ export function PdfViewer({
 
         setAspect(viewport.width / viewport.height);
         setPdf(document);
-        onPageCount(document.numPages);
+        onPageCount?.(document.numPages);
       } catch (error) {
         if (cancelled) return;
         console.error("Could not load the generated PDF", error);
@@ -223,7 +224,7 @@ export function PdfViewer({
     <div className="relative h-full w-full">
       <div ref={scrollRef} className="preview-grid h-full w-full overflow-auto">
         {isReady && (
-          <div className="mx-auto flex w-fit min-w-full flex-col items-center gap-7 px-3.5 pb-28 pt-6 sm:px-8 sm:pt-9">
+          <div className="mx-auto flex w-fit min-w-full flex-col items-center gap-7 px-3.5 pb-10 pt-6 sm:px-8 sm:pb-12 sm:pt-9">
             {pages.map((pageNumber) => (
               <PdfPage
                 key={`${pageNumber}-${pageWidth}`}
@@ -275,52 +276,6 @@ export function PdfViewer({
         </div>
       )}
 
-
-      {isReady && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-3 sm:bottom-6">
-          <div className="toolbar-in pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/80 bg-surface/95 p-1.5 shadow-[0_18px_45px_-16px_rgba(43,30,15,0.5)] backdrop-blur">
-            <button
-              type="button"
-              onClick={() => setZoomIndex((index) => Math.max(0, index - 1))}
-              disabled={zoomIndex === 0}
-              aria-label="Zoom out"
-              title="Zoom out"
-              className="press-sm flex h-8 w-8 items-center justify-center rounded-full text-ink hover:bg-black/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-            >
-              <MinusIcon className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoomIndex(DEFAULT_ZOOM_INDEX)}
-              title="Reset to fit width"
-              aria-label={`Zoom ${Math.round(zoom * 100)} percent. Reset to fit width`}
-              className="press-sm min-w-14 rounded-full px-2 py-1.5 text-center font-mono text-xs font-medium tabular-nums text-ink hover:bg-black/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-            >
-              {Math.round(zoom * 100)}%
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoomIndex((index) => Math.min(ZOOM_STEPS.length - 1, index + 1))}
-              disabled={zoomIndex === ZOOM_STEPS.length - 1}
-              aria-label="Zoom in"
-              title="Zoom in"
-              className="press-sm flex h-8 w-8 items-center justify-center rounded-full text-ink hover:bg-black/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-            >
-              <PlusIcon className="h-4 w-4" />
-            </button>
-            <span className="mx-1.5 h-5 w-px bg-line" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={() => setZoomIndex(DEFAULT_ZOOM_INDEX)}
-              title="Fit page to width"
-              className="press-sm flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-ink hover:bg-black/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-            >
-              <FitIcon className="h-4 w-4" />
-              <span className="hidden sm:inline">Fit width</span>
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

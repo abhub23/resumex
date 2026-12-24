@@ -15,10 +15,13 @@ import {
   CodeIcon,
   DownloadIcon,
   FileTexIcon,
+  FitIcon,
+  MinusIcon,
+  PlusIcon,
   RefreshIcon,
   UploadIcon,
 } from "./icons";
-import { PdfViewer } from "./pdf-viewer";
+import { DEFAULT_ZOOM_INDEX, PdfViewer, ZOOM_STEPS } from "./pdf-viewer";
 import { SourcePanel } from "./source-panel";
 
 type WorkspaceProps = {
@@ -185,6 +188,7 @@ export function Workspace({
 }: WorkspaceProps) {
   const downloadName = pdfNameFor(doc.name);
   const canDownload = phase === "ready" && Boolean(pdfUrl);
+  const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
 
   return (
     <div className="flex h-[calc(100dvh-4rem)] min-h-104 flex-col bg-[#e8e1d5]">
@@ -264,6 +268,50 @@ export function Workspace({
             <span className="hidden md:inline">New file</span>
           </button>
 
+          {canDownload && (
+            <div className="flex items-center gap-0.5 rounded-full border border-line bg-white/70 p-1">
+              <button
+                type="button"
+                onClick={() => setZoomIndex((index) => Math.max(0, index - 1))}
+                disabled={zoomIndex === 0}
+                aria-label="Zoom out"
+                title="Zoom out"
+                className="press-sm flex h-7 w-7 items-center justify-center rounded-full text-ink hover:bg-black/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+              >
+                <MinusIcon className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoomIndex(DEFAULT_ZOOM_INDEX)}
+                title="Reset to fit width"
+                aria-label={`Zoom ${Math.round(ZOOM_STEPS[zoomIndex] * 100)} percent. Reset to fit width`}
+                className="press-sm min-w-12 rounded-full px-1.5 py-1 text-center font-mono text-[11px] font-medium tabular-nums text-ink hover:bg-black/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+              >
+                {Math.round(ZOOM_STEPS[zoomIndex] * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoomIndex((index) => Math.min(ZOOM_STEPS.length - 1, index + 1))}
+                disabled={zoomIndex === ZOOM_STEPS.length - 1}
+                aria-label="Zoom in"
+                title="Zoom in"
+                className="press-sm flex h-7 w-7 items-center justify-center rounded-full text-ink hover:bg-black/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+              >
+                <PlusIcon className="h-3.5 w-3.5" />
+              </button>
+              <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setZoomIndex(DEFAULT_ZOOM_INDEX)}
+                title="Fit page to width"
+                className="press-sm flex h-7 items-center gap-1.5 rounded-full px-2 text-[11px] font-medium text-ink hover:bg-black/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+              >
+                <FitIcon className="h-3.5 w-3.5" />
+                <span className="hidden lg:inline">Fit width</span>
+              </button>
+            </div>
+          )}
+
           <a
             href={canDownload ? (pdfUrl ?? undefined) : undefined}
             download={downloadName}
@@ -308,6 +356,7 @@ export function Workspace({
               data={pdfData}
               downloadUrl={pdfUrl}
               downloadName={downloadName}
+              zoomIndex={zoomIndex}
               onPageCount={onPageCount}
             />
           )}
