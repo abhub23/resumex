@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import { computePageHighlights, type HighlightRect } from "@/lib/pdf-highlights";
 import { loadPdfJs } from "@/lib/pdfjs";
-import { findTechnologyMatches, type Technology } from "@/lib/techstack";
+import type { Technology } from "@/lib/techstack";
 import { ExternalLinkIcon, FitIcon, MinusIcon, PlusIcon } from "./icons";
 
 const ZOOM_STEPS = [0.5, 0.65, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5, 3];
@@ -28,8 +29,14 @@ type PdfPageProps = {
 
 function PdfPage({ pdf, pageNumber, pageCount, width, aspect, technologies }: PdfPageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const textLayerRef = useRef<HTMLDivElement>(null);
   const [rendered, setRendered] = useState(false);
+  const techKey = technologies.map((technology) => technology.name).join("|");
+  const highlightKey = `${pageNumber}:${width}:${techKey}`;
+  const [highlightState, setHighlightState] = useState<{ key: string; rects: HighlightRect[] }>({
+    key: "",
+    rects: [],
+  });
+  const highlights = highlightState.key === highlightKey ? highlightState.rects : [];
 
   useEffect(() => {
     let cancelled = false;
@@ -70,7 +77,6 @@ function PdfPage({ pdf, pageNumber, pageCount, width, aspect, technologies }: Pd
       if (!visibleContext) return;
       visibleContext.drawImage(offscreen, 0, 0);
       setRendered(true);
-      page.cleanup();
     })().catch((error: unknown) => {
       if (cancelled) return;
       if (error instanceof Error && error.name === "RenderingCancelledException") return;
@@ -84,60 +90,19 @@ function PdfPage({ pdf, pageNumber, pageCount, width, aspect, technologies }: Pd
   }, [pdf, pageNumber, width]);
 
   useEffect(() => {
-    const container = textLayerRef.current;
-    if (!container) return;
-
-    let cancelled = false;
-    let textLayer: {
-      cancel: () => void;
-      render: () => Promise<unknown>;
-      textDivs: HTMLElement[];
-    } | null = null;
-    container.replaceChildren();
     if (technologies.length === 0) return;
+    let cancelled = false;
 
-    const renderHighlights = async () => {
+    const compute = async () => {
+      const pdfjs = await loadPdfJs();
       const page = await pdf.getPage(pageNumber);
       const base = page.getViewport({ scale: 1 });
       const viewport = page.getViewport({ scale: width / base.width });
-      const [textContent, pdfjs] = await Promise.all([
-        page.getTextContent(),
-        loadPdfJs(),
-      ]);
-      if (cancelled) return;
-
-      textLayer = new pdfjs.TextLayer({
-        textContentSource: textContent,
-        container,
-        viewport,
-      });
-      await textLayer.render();
-      if (cancelled || !textLayer) return;
-
-      textLayer.textDivs.forEach((textDiv) => {
-        const textNode = textDiv.firstChild;
-        const text = textDiv.textContent ?? "";
-        if (!text || !textNode || textNode.nodeType !== Node.TEXT_NODE) return;
-
-        const matches = findTechnologyMatches(text, technologies);
-        if (matches.length === 0) return;
-
-        const highlightedText = document.createDocumentFragment();
-        let lastIndex = 0;
-        for (const match of matches) {
-          highlightedText.append(document.createTextNode(text.slice(lastIndex, match.start)));
-          const mark = document.createElement("mark");
-          mark.className = "pdf-tech-highlight";
-          mark.textContent = text.slice(match.start, match.end);
-          highlightedText.append(mark);
-          lastIndex = match.end;
-        }
-        highlightedText.append(document.createTextNode(text.slice(lastIndex)));
-        textDiv.replaceChildren(highlightedText);
-      });
+      const rects = await computePageHighlights(page, pdfjs, viewport, technologies);
+      if (!cancelled) setHighlightState({ key: highlightKey, rects });
     };
 
-    void renderHighlights().catch((error: unknown) => {
+    void compute().catch((error: unknown) => {
       if (!cancelled) {
         console.error(`Could not highlight technologies on page ${pageNumber}`, error);
       }
@@ -145,15 +110,13 @@ function PdfPage({ pdf, pageNumber, pageCount, width, aspect, technologies }: Pd
 
     return () => {
       cancelled = true;
-      textLayer?.cancel();
-      container.replaceChildren();
     };
-  }, [pdf, pageNumber, width, technologies]);
+  }, [pdf, pageNumber, width, technologies, highlightKey]);
 
   return (
     <figure className="flex flex-col items-center gap-2.5">
       <div
-        className="pdf-page relative w-full overflow-hidden rounded-[3px] bg-white"
+        className="pdf-page relative isolate w-full overflow-hidden rounded-[3px] bg-white"
         style={{ width, aspectRatio: String(aspect) }}
       >
         <canvas
@@ -162,12 +125,24 @@ function PdfPage({ pdf, pageNumber, pageCount, width, aspect, technologies }: Pd
           className="page-canvas absolute inset-0 h-full w-full"
           aria-label={`Page ${pageNumber} of ${pageCount}`}
         />
-        <div
-          ref={textLayerRef}
-          aria-hidden="true"
-          className="pdf-text-layer pointer-events-none absolute inset-0 z-2"
-        />
-        {!rendered && <div className="paper-shimmer absolute inset-0 bg-white" aria-hidden="true" />}
+        {highlights.length > 0 && (
+          <div className="pointer-events-none absolute inset-0 z-1" aria-hidden="true">
+            {highlights.map((rect, index) => (
+              <span
+                key={index}
+                className="pdf-tech-highlight"
+                style={{
+                  transform: rect.transform,
+                  width: rect.width,
+                  height: rect.height,
+                }}
+              />
+            ))}
+          </div>
+        )}
+        {!rendered && (
+          <div className="paper-shimmer absolute inset-0 z-2 bg-white" aria-hidden="true" />
+        )}
       </div>
       <figcaption className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#8b8172]">
         {pageNumber} / {pageCount}
@@ -299,6 +274,7 @@ export function PdfViewer({
           </div>
         </div>
       )}
+
 
       {isReady && (
         <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-3 sm:bottom-6">
