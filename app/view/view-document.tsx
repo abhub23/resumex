@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {
-  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -17,6 +16,7 @@ import {
   getServerDocumentSnapshot,
   isStoredDocument,
   subscribeToDocument,
+  VIEW_DOCUMENT_STORAGE_KEY,
   type StoredDocument,
 } from "@/lib/document";
 import type { CompileError } from "@/lib/types";
@@ -33,6 +33,7 @@ import {
   FileTexIcon,
   FitIcon,
   MinusIcon,
+  PencilIcon,
   PlusIcon,
   RefreshIcon,
 } from "../components/icons";
@@ -48,6 +49,10 @@ type CompileResult =
   | { status: "compiling"; source: string | null }
   | { status: "ready"; source: string; data: ArrayBuffer; url: string }
   | { status: "error"; source: string; error: CompileError };
+
+function cleanDocumentName(value: string) {
+  return value.replace(/\.tex$/i, "").trim();
+}
 
 export function ViewDocument() {
   const saved = useSyncExternalStore(
@@ -74,17 +79,46 @@ export function ViewDocument() {
     source: null,
   });
   const [retryCount, setRetryCount] = useState(0);
-  const [pageCount, setPageCount] = useState(0);
   const [jobDescription, setJobDescription] = useState("");
   const [showLog, setShowLog] = useState(false);
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
-  const onPageCount = useCallback((count: number) => setPageCount(count), []);
+  const [renamedAs, setRenamedAs] = useState<{ source: string; name: string } | null>(null);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
   const highlightedTechnologies = useMemo(
     () => findTechnologiesInText(jobDescription),
     [jobDescription],
   );
   const document = state.status === "ready" ? state.document : null;
   const engine: Engine | null = document ? detectEngine(document.source) : null;
+  const customName =
+    renamedAs && renamedAs.source === document?.source ? renamedAs.name : document?.displayName;
+  const displayName = cleanDocumentName(customName ?? "") || "resume";
+  const downloadName = document ? pdfNameFor(displayName) : "document.pdf";
+
+  const startRename = () => {
+    setNameDraft(displayName);
+    setEditingName(true);
+  };
+
+  const commitRename = () => {
+    setEditingName(false);
+    const clean = cleanDocumentName(nameDraft);
+    if (!clean || clean === displayName || !document) return;
+    setRenamedAs({ source: document.source, name: clean });
+    try {
+      const raw = localStorage.getItem(VIEW_DOCUMENT_STORAGE_KEY);
+      const parsed: unknown = raw ? JSON.parse(raw) : null;
+      if (isStoredDocument(parsed)) {
+        localStorage.setItem(
+          VIEW_DOCUMENT_STORAGE_KEY,
+          JSON.stringify({ ...parsed, displayName: clean }),
+        );
+      }
+    } catch {
+      // The rename still applies for this session if storage is unavailable.
+    }
+  };
 
   useEffect(() => {
     if (!document || !engine) return;
@@ -116,7 +150,6 @@ export function ViewDocument() {
 
   const currentResult =
     result.source === document?.source ? result : { status: "compiling" as const, source: null };
-  const downloadName = document ? pdfNameFor(document.name) : "document.pdf";
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-paper-deep text-ink">
@@ -129,26 +162,42 @@ export function ViewDocument() {
           Back to editor
         </Link>
 
-        <div className="order-3 flex w-full items-center justify-end gap-2 sm:order-0 sm:w-auto sm:gap-2.5">
-          {document && (
-            <div className="hidden min-w-0 items-center gap-2 rounded-full border border-ink/[0.07] bg-white/60 py-1.5 pl-2.5 pr-3.5 text-xs text-muted sm:flex">
-              <FileTexIcon className="h-4 w-4 shrink-0 text-accent" />
-              <span className="truncate font-medium text-ink">{document.name}</span>
-              {engine && (
-                <span className="hidden shrink-0 items-center gap-1.5 sm:inline-flex">
-                  <span className="h-0.5 w-0.5 rounded-full bg-muted/50" aria-hidden="true" />
-                  {engineLabel(engine)}
-                  {currentResult.status === "ready" && pageCount > 0 && (
-                    <>
-                      <span className="h-0.5 w-0.5 rounded-full bg-muted/50" aria-hidden="true" />
-                      {pageCount} {pageCount === 1 ? "page" : "pages"}
-                    </>
-                  )}
-                </span>
-              )}
-            </div>
-          )}
+        {document && (
+          <div className="order-2 flex min-w-0 flex-1 justify-center sm:order-0">
+            {editingName ? (
+              <input
+                autoFocus
+                value={nameDraft}
+                onChange={(event) => setNameDraft(event.target.value)}
+                onBlur={commitRename}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    commitRename();
+                  } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    setEditingName(false);
+                  }
+                }}
+                aria-label="Document name"
+                className="h-9 w-full max-w-64 rounded-full border border-accent/50 bg-white px-3.5 text-center text-sm font-medium text-ink outline-none"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={startRename}
+                title="Rename document"
+                className="press-sm group inline-flex h-9 max-w-full items-center gap-2 rounded-full px-3 text-sm font-medium text-ink hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <FileTexIcon className="h-4 w-4 shrink-0 text-accent" />
+                <span className="truncate">{displayName}</span>
+                <PencilIcon className="h-3.5 w-3.5 shrink-0 text-muted/60 transition-colors duration-150 group-hover:text-ink" />
+              </button>
+            )}
+          </div>
+        )}
 
+        <div className="order-3 flex w-full items-center justify-end gap-2 sm:order-0 sm:w-auto sm:gap-2.5">
           {document && currentResult.status === "ready" && (
             <div className="flex items-center gap-0.5 rounded-full border border-line bg-white/70 p-1">
               <button
@@ -263,22 +312,13 @@ export function ViewDocument() {
             <div className="shrink-0">
               {highlightedTechnologies.length > 0 ? (
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <p
-                      aria-live="polite"
-                      className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted"
-                    >
-                      {highlightedTechnologies.length}{" "}
-                      {highlightedTechnologies.length === 1 ? "match" : "matches"}
-                    </p>
-                    <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
-                      <span
-                        className="h-2.5 w-2.5 rounded-[3px] bg-[#ffde66] ring-1 ring-inset ring-black/10"
-                        aria-hidden="true"
-                      />
-                      highlighted in PDF
-                    </span>
-                  </div>
+                  <p
+                    aria-live="polite"
+                    className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted"
+                  >
+                    {highlightedTechnologies.length}{" "}
+                    {highlightedTechnologies.length === 1 ? "match" : "matches"}
+                  </p>
                   <ul className="mt-2.5 flex flex-wrap gap-1.5">
                     {highlightedTechnologies.map((technology, index) => (
                       <li
@@ -304,7 +344,6 @@ export function ViewDocument() {
               downloadUrl={currentResult.url}
               downloadName={downloadName}
               zoomIndex={zoomIndex}
-              onPageCount={onPageCount}
               highlightTechnologies={highlightedTechnologies}
             />
           </div>

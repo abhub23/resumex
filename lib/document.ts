@@ -5,10 +5,14 @@ export const DOCUMENT_STORAGE_ERROR_SNAPSHOT = "__texview_storage_error__";
 export type StoredDocument = {
   name: string;
   source: string;
+  displayName?: string;
 };
 
 export function isStoredDocument(value: unknown): value is StoredDocument {
   if (typeof value !== "object" || value === null) return false;
+  if ("displayName" in value && value.displayName !== undefined && typeof value.displayName !== "string") {
+    return false;
+  }
   return (
     "name" in value &&
     typeof value.name === "string" &&
